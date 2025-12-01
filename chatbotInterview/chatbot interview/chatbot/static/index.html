@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meetgate Interview Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .main-container {
+            width: 95%;
+            max-width: 1200px;
+            height: 90vh;
+            display: flex;
+            gap: 20px;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .sidebar-header h3 {
+            font-size: 16px;
+            margin: 0 0 10px 0;
+        }
+
+        .new-chat-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.3s;
+            width: 100%;
+        }
+
+        .new-chat-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .chat-history {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.3s;
+            border-left: 3px solid #667eea;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .history-item:hover {
+            background: #e9ecef;
+        }
+
+        .history-item.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .history-item:hover .delete-chat {
+            opacity: 1;
+        }
+
+        .delete-chat {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 20px;
+            height: 20px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .delete-chat:hover {
+            background: #c82333;
+        }
+
+        .history-item.active .delete-chat {
+            opacity: 1;
+            background: rgba(255,255,255,0.2);
+        }
+
+        .history-item.active .delete-chat:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .history-time {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-bottom: 5px;
+        }
+
+        .history-preview {
+            font-size: 13px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .chat-container {
+            flex: 1;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .chat-header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .chat-header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .session-id-display {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            margin-top: 10px;
+            display: inline-block;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.bot {
+            justify-content: flex-start;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 15px 20px;
+            border-radius: 20px;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+            border-bottom-left-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .message-time {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 5px;
+        }
+
+        .chat-input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-button {
+            padding: 15px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.2s;
+        }
+
+        .send-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .send-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 15px 20px;
+            background: white;
+            border-radius: 20px;
+            border-bottom-left-radius: 5px;
+            margin-bottom: 20px;
+            max-width: 70%;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            justify-content: flex-start;
+            align-items: flex-start;
+        }
+        
+        .typing-indicator.show {
+            display: flex;
+        }
+
+        .analyzing-message {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #667eea;
+            font-weight: 500;
+        }
+
+        .analyzing-icon {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #667eea;
+            border-top: 2px solid transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .welcome-message {
+            text-align: center;
+            color: #666;
+            padding: 40px 20px;
+            font-style: italic;
+        }
+
+        .step-indicator {
+            background: rgba(255,255,255,0.2);
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 11px;
+            margin-top: 5px;
+            display: inline-block;
+        }
+
+        .interview-completed {
+            text-align: center;
+            color: #28a745;
+            padding: 20px;
+            background: #d4edda;
+            border-radius: 10px;
+            margin: 20px;
+            border: 1px solid #c3e6cb;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-container {
+                width: 95%;
+                flex-direction: column;
+                height: 95vh;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: 200px;
+                order: 2;
+            }
+            
+            .chat-container {
+                order: 1;
+                border-radius: 10px;
+            }
+            
+            .message-content {
+                max-width: 85%;
+            }
+            
+            .chat-header h1 {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h3>📋 Görüşme Geçmişi</h3>
+                <button class="new-chat-btn" onclick="startNewChat()" title="Yeni görüşme başlat">
+                    ➕ Yeni Chat
+                </button>
+            </div>
+            <div class="chat-history" id="chatHistory">
+                <div style="text-align: center; color: #666; padding: 20px;">Henüz görüşme geçmişi yok</div>
+            </div>
+        </div>
+        
+        <div class="chat-container">
+            <div class="chat-header">
+                <h1>🤖 Meetgate Interview Chatbot</h1>
+                <p>Görüşme asistanınız Semih</p>
+                <div class="session-id-display" id="sessionIdDisplay" style="display: none;">
+                    Session ID: <span id="sessionId"></span>
+                </div>
+                <div class="step-indicator" id="stepIndicator">
+                    Adım: Meeting ID bekleniyor
+                </div>
+            </div>
+            
+            <div class="chat-messages" id="chatMessages">
+                <div class="welcome-message">
+                    <h3>👋 Merhaba!</h3>
+                    <p>Görüşmeye başlamak için Meeting Invitation ID'nizi girin.</p>
+                </div>
+                
+            </div>
+            
+            <div class="chat-input-container">
+                <input
+                    type="text"
+                    class="chat-input"
+                    id="chatInput"
+                    placeholder="Meeting ID'nizi yazın..."
+                    onkeypress="handleKeyPress(event)"
+                >
+                <button class="send-button" id="sendButton" onclick="sendMessage()">
+                    Gönder
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let sessionId = null;
+        let currentStep = 'waiting_for_id';
+        let isCompleted = false;
+        let currentMeetingId = null;
+        let currentChatHistory = [];
+        
+        const stepNames = {
+            'waiting_for_id': 'Meeting ID bekleniyor',
+            'greeting': 'Karşılama',
+            'preparation_check': 'Hazırlık kontrolü',
+            'interview_started': 'Görüşme devam ediyor',
+            'interview_completed': 'Görüşme tamamlandı'
+        };
+        
+        // Chat history management
+        function saveChatHistory() {
+            if (!sessionId || !currentMeetingId) return;
+            
+            const chatData = {
+                sessionId: sessionId,
+                meetingId: currentMeetingId,
+                messages: currentChatHistory,
+                step: currentStep,
+                isCompleted: isCompleted,
+                timestamp: Date.now()
+            };
+            
+            // Get existing chats
+            const existingChats = JSON.parse(localStorage.getItem('interview_chats') || '[]');
+            
+            // Remove chats older than 24 hours
+            const oneDayAgo = Date.now() - (24 * 60 * 60 * 1000);
+            const validChats = existingChats.filter(chat => chat.timestamp > oneDayAgo);
+            
+            // Add or update current chat
+            const existingIndex = validChats.findIndex(chat => chat.sessionId === sessionId);
+            if (existingIndex >= 0) {
+                validChats[existingIndex] = chatData;
+            } else {
+                validChats.push(chatData);
+            }
+            
+            localStorage.setItem('interview_chats', JSON.stringify(validChats));
+            updateChatHistorySidebar();
+        }
+        
+        function loadChatHistory() {
+            const existingChats = JSON.parse(localStorage.getItem('interview_chats') || '[]');
+            const oneDayAgo = Date.now() - (24 * 60 * 60 * 1000);
+            const validChats = existingChats.filter(chat => chat.timestamp > oneDayAgo);
+            
+            // Save cleaned up chats back
+            localStorage.setItem('interview_chats', JSON.stringify(validChats));
+            updateChatHistorySidebar();
+        }
+        
+        function deleteChat(chatToDelete, event) {
+            event.stopPropagation();
+            
+            if (confirm('Bu görüşmeyi silmek istediğinizden emin misiniz?')) {
+                const existingChats = JSON.parse(localStorage.getItem('interview_chats') || '[]');
+                const updatedChats = existingChats.filter(chat => chat.sessionId !== chatToDelete.sessionId);
+                localStorage.setItem('interview_chats', JSON.stringify(updatedChats));
+                
+                // If we're deleting the current chat, reset the interface
+                if (chatToDelete.sessionId === sessionId) {
+                    resetChat();
+                }
+                
+                updateChatHistorySidebar();
+            }
+        }
+        
+        // Fix the deleteChat function call in updateChatHistorySidebar
+        function createDeleteButton(chat) {
+            return `<button class="delete-chat" onclick="deleteChatById('${chat.sessionId}', event)" title="Görüşmeyi sil">×</button>`;
+        }
+        
+        function deleteChatById(sessionIdToDelete, event) {
+            event.stopPropagation();
+            
+            if (confirm('Bu görüşmeyi silmek istediğinizden emin misiniz?')) {
+                const existingChats = JSON.parse(localStorage.getItem('interview_chats') || '[]');
+                const updatedChats = existingChats.filter(chat => chat.sessionId !== sessionIdToDelete);
+                localStorage.setItem('interview_chats', JSON.stringify(updatedChats));
+                
+                // If we're deleting the current chat, reset the interface
+                if (sessionIdToDelete === sessionId) {
+                    startNewChat();
+                } else {
+                    updateChatHistorySidebar();
+                }
+            }
+        }
+        
+        function startNewChat() {
+            // Reset all variables
+            sessionId = null;
+            currentStep = 'waiting_for_id';
+            isCompleted = false;
+            currentMeetingId = null;
+            currentChatHistory = [];
+            
+            // Reset UI
+            const messagesContainer = document.getElementById('chatMessages');
+            messagesContainer.innerHTML = `
+                <div class="welcome-message">
+                    <h3>👋 Merhaba!</h3>
+                    <p>Görüşmeye başlamak için Meeting Invitation ID'nizi girin.</p>
+                </div>
+            `;
+            
+            // Reset header
+            document.getElementById('sessionIdDisplay').style.display = 'none';
+            updateStepIndicator(currentStep);
+            
+            // Reset input
+            const chatInput = document.getElementById('chatInput');
+            const sendButton = document.getElementById('sendButton');
+            chatInput.placeholder = "Meeting ID'nizi yazın...";
+            chatInput.value = '';
+            sendButton.disabled = false;
+            chatInput.disabled = false;
+            chatInput.focus();
+            
+            // Update sidebar
+            updateChatHistorySidebar();
+        }
+        
+        function updateChatHistorySidebar() {
+            const historyContainer = document.getElementById('chatHistory');
+            const existingChats = JSON.parse(localStorage.getItem('interview_chats') || '[]');
+            
+            if (existingChats.length === 0) {
+                historyContainer.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">Henüz görüşme geçmişi yok</div>';
+                return;
+            }
+            
+            historyContainer.innerHTML = '';
+            existingChats.reverse().forEach(chat => {
+                const historyItem = document.createElement('div');
+                historyItem.className = `history-item ${chat.sessionId === sessionId ? 'active' : ''}`;
+                
+                const date = new Date(chat.timestamp);
+                const timeString = date.toLocaleString('tr-TR', {
+                    day: 'numeric',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                
+                const firstUserMessage = chat.messages.find(msg => msg.isUser);
+                const preview = firstUserMessage ? firstUserMessage.content.substring(0, 30) + '...' : 'Yeni görüşme';
+                
+                historyItem.innerHTML = `
+                    ${createDeleteButton(chat)}
+                    <div class="history-time">${timeString}</div>
+                    <div class="history-preview">${preview}</div>
+                `;
+                
+                historyItem.onclick = () => loadChat(chat);
+                historyContainer.appendChild(historyItem);
+            });
+        }
+        
+        function loadChat(chatData) {
+            sessionId = chatData.sessionId;
+            currentMeetingId = chatData.meetingId;
+            currentStep = chatData.step;
+            isCompleted = chatData.isCompleted;
+            currentChatHistory = chatData.messages;
+            
+            // Clear current messages
+            const messagesContainer = document.getElementById('chatMessages');
+            messagesContainer.innerHTML = '';
+            
+            // Reload messages
+            chatData.messages.forEach(msg => {
+                addMessage(msg.content, msg.isUser, false); // false = don't save to history again
+            });
+            
+            // Update UI
+            updateSessionDisplay(sessionId);
+            updateStepIndicator(currentStep);
+            
+            if (isCompleted) {
+                showCompletedMessage();
+                document.getElementById('chatInput').placeholder = "Görüşme tamamlandı";
+                document.getElementById('sendButton').disabled = true;
+                document.getElementById('chatInput').disabled = true;
+            }
+            
+            updateChatHistorySidebar();
+        }
+        
+        function resetChat() {
+            startNewChat();
+        }
+        
+        function updateStepIndicator(step) {
+            const stepIndicator = document.getElementById('stepIndicator');
+            stepIndicator.textContent = `Adım: ${stepNames[step] || step}`;
+        }
+        
+        function updateSessionDisplay(sessionIdValue) {
+            const sessionDisplay = document.getElementById('sessionIdDisplay');
+            const sessionIdSpan = document.getElementById('sessionId');
+            if (sessionIdValue) {
+                sessionIdSpan.textContent = sessionIdValue.substring(0, 8) + '...';
+                sessionDisplay.style.display = 'inline-block';
+            }
+        }
+        
+        function addMessage(content, isUser = false, saveToHistory = true) {
+            const messagesContainer = document.getElementById('chatMessages');
+            const welcomeMessage = messagesContainer.querySelector('.welcome-message');
+            
+            if (welcomeMessage && isUser) {
+                welcomeMessage.remove();
+            }
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+            
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('tr-TR', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            
+            messageDiv.innerHTML = `
+                <div class="message-content">
+                    ${isUser ? content : formatBotMessage(content)}
+                    <div class="message-time">${timeString}</div>
+                </div>
+            `;
+            
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            
+            // Save to history
+            if (saveToHistory) {
+                currentChatHistory.push({
+                    content: content,
+                    isUser: isUser,
+                    timestamp: Date.now()
+                });
+                saveChatHistory();
+            }
+        }
+        
+        function formatBotMessage(content) {
+            // Simple formatting for bot messages
+            return content
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n/g, '<br>');
+        }
+        
+        function showTyping() {
+            const messagesContainer = document.getElementById('chatMessages');
+            
+            // Remove existing typing indicator if any
+            const existingTyping = messagesContainer.querySelector('.typing-message');
+            if (existingTyping) {
+                existingTyping.remove();
+            }
+            
+            // Create new typing indicator as a message
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message bot typing-message';
+            typingDiv.innerHTML = `
+                <div class="typing-indicator show">
+                    <div class="analyzing-message">
+                        <div class="analyzing-icon"></div>
+                        <span>Düşünüyor...</span>
+                    </div>
+                </div>
+            `;
+            
+            messagesContainer.appendChild(typingDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        
+        function hideTyping() {
+            const messagesContainer = document.getElementById('chatMessages');
+            const typingMessage = messagesContainer.querySelector('.typing-message');
+            if (typingMessage) {
+                typingMessage.remove();
+            }
+        }
+        
+        function showCompletedMessage() {
+            const messagesContainer = document.getElementById('chatMessages');
+            const completedDiv = document.createElement('div');
+            completedDiv.className = 'interview-completed';
+            completedDiv.innerHTML = `
+                <h3>✅ Görüşme Tamamlandı</h3>
+                <p>Görüşmeniz başarıyla tamamlandı. Teşekkür ederiz!</p>
+            `;
+            messagesContainer.appendChild(completedDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const sendButton = document.getElementById('sendButton');
+            const message = input.value.trim();
+            
+            if (!message || isCompleted) return;
+            
+            // Add user message
+            addMessage(message, true);
+            input.value = '';
+            
+            // Disable input
+            sendButton.disabled = true;
+            input.disabled = true;
+            showTyping();
+            
+            try {
+                let endpoint = '/chat';
+                let payload = {
+                    meeting_invitation_id: currentMeetingId || message,
+                    message: message,
+                    session_id: sessionId,
+                    step: currentStep
+                };
+                
+                // If this is the first message (meeting ID), use start-interview endpoint
+                if (currentStep === 'waiting_for_id') {
+                    endpoint = '/start-interview';
+                    payload = {
+                        meeting_invitation_id: message
+                    };
+                    currentMeetingId = message;
+                }
+                
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    sessionId = data.session_id;
+                    currentStep = data.step;
+                    isCompleted = data.is_completed;
+                    
+                    updateSessionDisplay(sessionId);
+                    updateStepIndicator(currentStep);
+                    
+                    addMessage(data.response, false);
+                    
+                    if (isCompleted) {
+                        showCompletedMessage();
+                        input.placeholder = "Görüşme tamamlandı";
+                    } else {
+                        // Update placeholder based on step
+                        switch(currentStep) {
+                            case 'greeting':
+                                input.placeholder = "Cevabınızı yazın...";
+                                break;
+                            case 'preparation_check':
+                                input.placeholder = "Hazır olduğunuzda yazın...";
+                                break;
+                            case 'interview_started':
+                                input.placeholder = "Cevabınızı yazın...";
+                                break;
+                            default:
+                                input.placeholder = "Mesajınızı yazın...";
+                        }
+                    }
+                } else {
+                    addMessage(`❌ Hata: ${data.detail}`, false);
+                }
+                
+            } catch (error) {
+                addMessage(`❌ Bağlantı hatası: ${error.message}`, false);
+            } finally {
+                hideTyping();
+                if (!isCompleted) {
+                    sendButton.disabled = false;
+                    input.disabled = false;
+                    input.focus();
+                }
+            }
+        }
+        
+        function handleKeyPress(event) {
+            if (event.key === 'Enter' && !isCompleted) {
+                sendMessage();
+            }
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadChatHistory();
+            document.getElementById('chatInput').focus();
+        });
+    </script>
+</body>
+</html>
